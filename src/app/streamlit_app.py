@@ -24,18 +24,46 @@ progress_bar = st.progress(0)
 
 # --- Paso 1: Leer y procesar correos ---
 if st.button("📥 Leer y procesar correos"):
-    log_area.text("Iniciando procesamiento de correos...\n")
-    progress_bar.progress(0)
-    # LECTURA UNA SOLA VEZ
-    X, y = create_prep_dataset("data/trec07p/full/index", num_emails)
-    progress_bar.progress(100)
+    log_area = st.empty()
+    progress_bar = st.progress(0)
 
+    X, y = [], []
+    index_path = "data/trec07p/full/index"
+
+    with open(index_path, "r") as f:
+        lines = f.readlines()[:num_emails]
+
+    total = len(lines)
+    parser = Parser()
+
+    for i, line in enumerate(lines, 1):
+        label, path = line.strip().split()
+        email_path = os.path.join(os.path.dirname(index_path), path)
+
+        # Parsear correo
+        with open(email_path, "r", encoding="latin-1", errors="ignore") as email_file:
+            content = email_file.read()
+
+        parsed_email = {
+            "subject": [],
+            "body": parser.tokenize(content)
+        }
+
+        X.append(parsed_email)
+        y.append(label)
+
+        # --- actualizar UNA sola línea en la pantalla ---
+        log_area.text(f"📄 Parsing email {i}/{total}...")
+
+        # progreso visual
+        progress = int((i / total) * 100)
+        progress_bar.progress(progress)
+
+    # Guardar en sesión
     st.session_state['X'] = X
     st.session_state['y'] = y
     log_area.text(f"✅ {len(X)} correos procesados correctamente.")
-    st.success("📄 Primeros correos procesados:")
-    for i, email_text in enumerate(X[:3], 1):
-        st.code(email_text[:200] + "...")
+
 
 
 # --- Paso 2: Vectorizar y entrenar modelo ---
@@ -44,6 +72,10 @@ if st.button("⚡ Vectorizar y entrenar modelo"):
         st.warning("Primero debes procesar los correos.")
     else:
         log_area.text("Vectorizando y entrenando modelo...\n")
+
+        # --- Utilidad para convertir dict -> texto plano ---
+        def email_to_text(email_dict):
+            return " ".join(email_dict.get("subject", [])) + " " + " ".join(email_dict.get("body", []))
 
         # --- División flexible según cantidad de correos ---
         if len(st.session_state['X']) < 10:
@@ -61,11 +93,15 @@ if st.button("⚡ Vectorizar y entrenar modelo"):
                 test_size=0.2, stratify=st.session_state['y'], random_state=42
             )
 
+        # --- Convertir correos a texto plano ---
+        X_train_text = [email_to_text(e) for e in X_train]
+        X_test_text  = [email_to_text(e) for e in X_test]
+
         # Vectorización
         progress_bar.progress(10)
-        vectorizer = create_vectorizer(X_train)
-        X_train_vec = vectorizer.transform(X_train)
-        X_test_vec = vectorizer.transform(X_test)
+        vectorizer = create_vectorizer(X_train_text)
+        X_train_vec = vectorizer.transform(X_train_text)
+        X_test_vec = vectorizer.transform(X_test_text)
         progress_bar.progress(40)
 
         # Entrenamiento
@@ -117,7 +153,6 @@ if uploaded_file is not None:
             user_email_file = uploaded_file.read().decode("utf-8", errors="ignore")
 
         st.success(f"✅ Archivo '{uploaded_file.name}' cargado correctamente.")
-        st.text(f"Primeras 300 caracteres:\n{user_email_file[:300]}...")
     except Exception as e:
         st.error(f"❌ No se pudo leer el archivo: {e}")
         user_email_file = ""
