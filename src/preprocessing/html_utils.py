@@ -20,8 +20,3 @@ def strip_tags(html):
     s = MLStripper()
     s.feed(html)
     return s.get_data()
-
-
-# Ejemplo de eliminación de los tags HTML de un texto
-# t = '<tr><td align="left"><a href="../../issues/51/16.html#article">Phrack World News</a></td>'
-# strip_tags(t)    =   Phrack World News

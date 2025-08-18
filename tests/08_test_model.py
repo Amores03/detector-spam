@@ -7,11 +7,11 @@ from src.models.logistic_model import train_logistic_regression, predict_logisti
 from sklearn.metrics import accuracy_score
 
 # 1️⃣ Crear dataset y separar entrenamiento y prueba
-X, y = create_prep_dataset("data/trec07p/full/index", 1500)
-X_train = X[:1000]
-y_train = y[:1000]
-X_test = X[1000:]
-y_test = y[1000:]
+X, y = create_prep_dataset("data/trec07p/full/index", 150)
+X_train = X[:100]
+y_train = y[:100]
+X_test = X[100:]
+y_test = y[100:]
 
 # 2️⃣ Vectorización
 vectorizer = create_vectorizer(X_train)
